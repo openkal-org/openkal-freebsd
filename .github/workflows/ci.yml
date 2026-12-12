@@ -63,7 +63,7 @@ jobs:
 
       - name: The specification
         run: |
-          git clone --quiet https://github.com/mcpplibs/openkal.git .spec
+          git clone --quiet https://github.com/openkal-org/openkal.git .spec
           branch='${{ github.head_ref || github.ref_name }}'
           if git -C .spec rev-parse --verify --quiet "origin/$branch" > /dev/null; then
             git -C .spec checkout --quiet "origin/$branch"
@@ -150,7 +150,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: The specification
-        run: git clone --quiet --depth 1 https://github.com/mcpplibs/openkal.git .spec
+        run: git clone --quiet --depth 1 https://github.com/openkal-org/openkal.git .spec
       - name: Install xlings and mcpp
         run: |
           curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh \

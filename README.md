@@ -1,6 +1,6 @@
 # openkal-freebsd
 
-An implementation of [openkal](https://github.com/mcpplibs/openkal) for FreeBSD,
+An implementation of [openkal](https://github.com/openkal-org/openkal) for FreeBSD,
 written on the kernel's own system-call interface.
 
 ```toml

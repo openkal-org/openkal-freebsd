@@ -5,7 +5,7 @@ version     = "0.3.0"
 description = "An implementation of openkal for FreeBSD, written on the kernel's own system-call interface."
 license     = "Apache-2.0"
 authors     = ["mcpplibs"]
-repo        = "https://github.com/mcpplibs/openkal-freebsd"
+repo        = "https://github.com/openkal-org/openkal-freebsd"
 
 provides    = ["mcpp:kernel-abi=openkal"]
 
@@ -37,7 +37,7 @@ provides-interfaces = [
 
 [dependencies]
 # openkal 0.27, the converged surface (clause 8: every patch release of the minor version).
-openkal = { git = "https://github.com/mcpplibs/openkal.git", branch = "eco/converge" }   # "^0.27.0" once released
+openkal = { git = "https://github.com/openkal-org/openkal.git", branch = "eco/converge" }   # "^0.27.0" once released
 
 [build]
 sources = ["src/*.cpp"]
