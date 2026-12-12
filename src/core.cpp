@@ -51,7 +51,9 @@ kal_u64 kal_interfaces(void) {
     return KAL_IFACE_ABORT | KAL_IFACE_STREAM | KAL_IFACE_MEMORY | KAL_IFACE_ENV
          | KAL_IFACE_TIME | KAL_IFACE_RANDOM | KAL_IFACE_FS | KAL_IFACE_PROCESS
          | KAL_IFACE_TASK | KAL_IFACE_EXEC | KAL_IFACE_TERMINAL | KAL_IFACE_TIMEOUT
-         | KAL_IFACE_MAP | KAL_IFACE_REGION;
+         | KAL_IFACE_MAP | KAL_IFACE_REGION
+         // 0.3.1 (openkal 0.27.1): many sources in one wait, over kqueue (event.cpp).
+         | KAL_IFACE_EVENT;
 }
 
 // ================================================================ abort

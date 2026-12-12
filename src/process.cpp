@@ -410,3 +410,15 @@ int started_pid(kal_process p, int* pid) {
     return kal_ok;
 }
 }  // namespace okf
+
+// THE PROGRAM A STARTED PROGRAM'S END IS WAITED UPON WITH (openkal.event, 0.3.1): its number, for
+// the queue's process filter. Only a program this one started is waited for (kal_process_wait):
+// this program itself is kal_err_invalid, a program found by its number kal_err_not_supported.
+// Negated, as the error is.
+namespace okf {
+int process_pid(kal_process p) {
+    if (p.h == 0 || (p.h & kSelf)) return -kal_err_invalid;
+    if (p.h & kOpened) return -kal_err_not_supported;
+    return pid_of(p);
+}
+}
