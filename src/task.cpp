@@ -10,6 +10,7 @@
 // its joiner. Every wait and wake is the kernel's own (_umtx_op on a private
 // word), so a word is woken from a signal handler too.
 #include "common.h"
+#include "general.h"
 #ifdef OKF_STANDALONE
 #include "tls.h"
 #else
@@ -211,7 +212,7 @@ int kal_task_wake(const kal_u32* word_, kal_uintptr count, kal_uintptr* woken) {
     if (woken) *woken = count < waiting ? count : waiting;
     return kal_ok;
 }
-kal_uintptr kal_task_props(void) {
+kal_uintptr okf_task_props(void) {
     return KAL_TASK_PROP_PREEMPTIVE | KAL_TASK_PROP_PARALLEL | KAL_TASK_PROP_WAIT_TIMEOUT
          | KAL_TASK_PROP_THREAD_LOCAL | KAL_TASK_PROP_PRIORITY;
 }

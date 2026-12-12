@@ -94,7 +94,7 @@ kal_u64 kal_timeout_granularity(void) { return 1000000; }
 // The network's resources are not provided (openkal.net and openkal.datagram
 // are absent), and timeout.h states that the operations of a resource type an
 // implementation withholds report kal_err_not_supported.
-int kal_timeout_accept(kal_net_listener, kal_u64, kal_net_conn*) { return kal_err_not_supported; }
+int kal_timeout_accept(kal_listener, kal_u64, kal_conn*) { return kal_err_not_supported; }
 kal_intptr kal_timeout_recv_from(kal_datagram, void*, kal_uintptr, kal_endpoint*, kal_u64) {
     return -kal_err_not_supported;
 }

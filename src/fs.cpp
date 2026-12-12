@@ -2,6 +2,7 @@
 // two preopens --- the working directory and the root --- and listings read
 // with getdirentries.
 #include "common.h"
+#include "general.h"
 
 namespace {
 
@@ -154,6 +155,15 @@ int kal_fs_open_dir(kal_dir base, const char* name, kal_uintptr len, kal_dir* ou
     return kal_ok;
 }
 int kal_fs_open(kal_dir base, const char* name, kal_uintptr len, kal_uintptr f, kal_file* out) {
+    // A file with no name (openkal 0.27, clause 7.23): this kernel's anonymous shared memory
+    // object (SHM_ANON), which no name reaches; `base' and `name' are not consulted.
+    if (f & KAL_OPEN_ANONYMOUS) {
+        if (!out || len != 0) return kal_err_invalid;
+        const okf::word fd = okf::shm_open_anonymous(O_RDWR | O_CLOEXEC, 0600);
+        if (fd < 0) return okf::fail(fd);
+        *out = kal_file{ okf::pack(static_cast<int>(fd)) };
+        return kal_ok;
+    }
     const int b = okf::unpack(base.h); okf::cname n(name, len);
     if (b < 0 || !out || !n.ok) return kal_err_invalid;
     int o = O_CLOEXEC;
@@ -173,9 +183,9 @@ int kal_fs_open(kal_dir base, const char* name, kal_uintptr len, kal_uintptr f, 
     *out = kal_file{ okf::pack(static_cast<int>(fd)) };
     return kal_ok;
 }
-void kal_fs_close_dir (kal_dir d)  { const int fd = okf::unpack(d.h); if (fd >= 0) okf::close(fd); }
-void kal_fs_close_file(kal_file f) { const int fd = okf::unpack(f.h); if (fd >= 0) okf::close(fd); }
-kal_stream kal_fs_stream(kal_file f) { return kal_stream{ f.h }; }
+void okf_fs_close_dir (kal_dir d)  { const int fd = okf::unpack(d.h); if (fd >= 0) okf::close(fd); }
+void okf_fs_close_file(kal_file f) { const int fd = okf::unpack(f.h); if (fd >= 0) okf::close(fd); }
+kal_stream okf_fs_stream(kal_file f) { return kal_stream{ f.h }; }
 int kal_fs_seek(kal_file f, kal_i64 off, int whence, kal_u64* result) {
     const int w = whence == KAL_SEEK_SET ? SEEK_SET : whence == KAL_SEEK_CURRENT ? SEEK_CUR : SEEK_END;
     const word r = okf::lseek(okf::unpack(f.h), off, w);

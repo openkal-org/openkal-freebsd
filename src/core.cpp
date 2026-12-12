@@ -1,6 +1,7 @@
 // The interfaces every program reaches first: the version and the interfaces
 // stated, ending, streams, the environment, time and entropy.
 #include "common.h"
+#include "general.h"
 
 namespace okf {
 
@@ -170,7 +171,7 @@ void kal_time_sleep(kal_duration ns) {
     okf::ktimespec t{ static_cast<long long>(ns / 1000000000ull), static_cast<long>(ns % 1000000000ull) };
     while (okf::nanosleep(&t, &t) == -EINTR) {}
 }
-kal_uintptr kal_time_props(void) { return KAL_TIME_PROP_WALL_AVAILABLE | KAL_TIME_PROP_SLEEP_PRECISE; }
+kal_uintptr okf_time_props(void) { return KAL_TIME_PROP_WALL_AVAILABLE | KAL_TIME_PROP_SLEEP_PRECISE; }
 
 // ================================================================ random
 int kal_random_fill(void* out, kal_uintptr len) {
@@ -183,6 +184,6 @@ int kal_random_fill(void* out, kal_uintptr len) {
     }
     return kal_ok;
 }
-kal_uintptr kal_random_props(void) { return 0; }
+kal_uintptr okf_random_props(void) { return 0; }
 
 }  // extern "C"

@@ -17,9 +17,9 @@ env:
   # 0.20.3) requires 2026.11.13.1, and the newest release is named. A run given
   # `mcpp_ref' builds the engine from that branch or tag, with the released one
   # as the compiler of that build.
-  MCPP_VERSION: 2026.11.14.1
+  MCPP_VERSION: 2026.12.13.1
   MCPP_SOURCE_REF: ${{ github.event.inputs.mcpp_ref || '' }}
-  XLINGS_VERSION: v2026.10.26.1
+  XLINGS_VERSION: v2026.12.5.3
   XLINGS_NON_INTERACTIVE: '1'
 
 jobs:
@@ -63,7 +63,7 @@ jobs:
 
       - name: The specification
         run: |
-          git clone --quiet https://github.com/mcpplibs/openkal.git .spec
+          git clone --quiet https://github.com/openkal-org/openkal.git .spec
           branch='${{ github.head_ref || github.ref_name }}'
           if git -C .spec rev-parse --verify --quiet "origin/$branch" > /dev/null; then
             git -C .spec checkout --quiet "origin/$branch"
@@ -109,12 +109,12 @@ jobs:
             # runtimes) at their branch of the same name, else their default
             # branch.
             for repo in openkal-musl openkal-llvm-runtime; do
-              git clone --quiet "https://github.com/mcpplibs/$repo.git" ".$repo"
+              git clone --quiet "https://github.com/openkal-org/$repo.git" ".$repo"
               if git -C ".$repo" rev-parse --verify --quiet "origin/$branch" > /dev/null; then
                 git -C ".$repo" checkout --quiet "origin/$branch"; echo "$repo is at $branch"
               fi
             done
-            bash tools/run-conformance-standalone.sh .spec .openkal-musl '${{ matrix.arch }}' "$features" .openkal-llvm-runtime
+            OPENKAL_PLATFORM_BRANCH="$branch" bash tools/run-conformance-standalone.sh .spec .openkal-musl '${{ matrix.arch }}' "$features" .openkal-llvm-runtime
           else
             bash .spec/tools/run-conformance.sh openkal-freebsd . "$features" \
               --target '${{ matrix.arch }}-freebsd' --platform "path:$GITHUB_WORKSPACE/ci/freebsd-platform"
@@ -149,8 +149,13 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: The specification
-        run: git clone --quiet --depth 1 https://github.com/mcpplibs/openkal.git .spec
+      - name: The specification, at the branch of the same name when it has one
+        run: |
+          git clone --quiet https://github.com/openkal-org/openkal.git .spec
+          branch='${{ github.head_ref || github.ref_name }}'
+          if git -C .spec rev-parse --verify --quiet "origin/$branch" > /dev/null; then
+            git -C .spec checkout --quiet "origin/$branch"
+          fi
       - name: Install xlings and mcpp
         run: |
           curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh \

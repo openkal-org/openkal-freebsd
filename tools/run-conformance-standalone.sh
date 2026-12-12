@@ -9,7 +9,8 @@
 # The suite is C++: its C++ runtime is openkal-llvm-runtime, built over
 # openkal-musl for the row, from the given tree or else the index.
 #
-# The suite's runner is OPENKAL_CONFORMANCE_RUNNER, as for run-conformance.sh.
+# The suite's runner is OPENKAL_CONFORMANCE_RUNNER, as for run-conformance.sh; its platform is
+# openkal-platform's OPENKAL_PLATFORM_BRANCH where that branch exists.
 # The copies made here are in a temporary directory; nothing committed is
 # rewritten.
 set -euo pipefail
@@ -30,7 +31,8 @@ rm -rf "$work/conformance/target" "$work/musl/target"
 m="$work/musl/mcpp.toml"
 sed -i -E "s|^openkal = .*$|openkal = { path = \"$spec\" }|" "$m"
 if grep -qE '^openkal-freebsd = ' "$m"; then
-    sed -i -E "s|^openkal-freebsd = \\{ version = \"[^\"]*\"(.*)$|openkal-freebsd = { path = \"$here\"\\1|" "$m"
+    # Named by a version, or by its branch while the line it needs is unreleased.
+    sed -i -E "s#^openkal-freebsd = \\{ (version = \"[^\"]*\"|git = \"[^\"]*\", branch = \"[^\"]*\")(.*)\$#openkal-freebsd = { path = \"$here\"\\2#" "$m"
 else
     printf '\n[target.'"'"'cfg(os = "freebsd")'"'"'.dependencies]\nopenkal-freebsd = { path = "%s", features = ["standalone"] }\n\n[target.'"'"'cfg(os = "freebsd")'"'"'.build]\nldflags = ["-nostdlib", "-static", "-Wl,--no-dynamic-linker", "-Wl,--gc-sections", "-Lport/lib"]\n' "$here" >> "$m"
 fi
@@ -44,11 +46,20 @@ printf '\n[target.%s-freebsd-musl]\ntoolchain = "llvm@23.1.3"\n' "$arch" >> "$c"
 if [ -n "$runtime" ]; then
     rt="$work/runtime"
     cp -R "$runtime" "$rt"; rm -rf "$rt/target" "$rt/.git"
-    sed -i -E "s|^openkal-musl = \\{ version = \"[^\"]*\"|openkal-musl = { path = \"$work/musl\"|" "$rt/mcpp.toml"
+    sed -i -E "s#^openkal-musl = \\{ (version = \"[^\"]*\"|git = \"[^\"]*\", branch = \"[^\"]*\")#openkal-musl = { path = \"$work/musl\"#" "$rt/mcpp.toml"
     grep -q "openkal-musl = { path = \"$work/musl\"" "$rt/mcpp.toml" || { echo "openkal-llvm-runtime does not name this openkal-musl" >&2; exit 1; }
     printf '\n[target.'"'"'cfg(os = "freebsd")'"'"'.dependencies]\nopenkal-llvm-runtime = { path = "%s" }\n' "$rt" >> "$c"
 else
     printf '\n[target.'"'"'cfg(os = "freebsd")'"'"'.dependencies]\nopenkal-llvm-runtime = "^0.20.1"\n' >> "$c"
+fi
+
+# THE PLATFORM, FROM THE SAME-NAMED BRANCH WHERE IT HAS ONE (OPENKAL_PLATFORM_BRANCH). The row's
+# build program links the platform's plugin, and a released platform's reaches an openkal before the
+# line under review; without the branch the engine's default platform is used, as after a release.
+if [ -n "${OPENKAL_PLATFORM_BRANCH:-}" ] &&
+   git ls-remote --exit-code --heads https://github.com/openkal-org/openkal-platform.git "$OPENKAL_PLATFORM_BRANCH" > /dev/null 2>&1; then
+    printf '\n[target.'"'"'cfg(os = "freebsd")'"'"']\nplatform = { name = "openkal-platform", git = "https://github.com/openkal-org/openkal-platform.git", branch = "%s" }\n' "$OPENKAL_PLATFORM_BRANCH" >> "$c"
+    echo "the suite's platform is openkal-platform's $OPENKAL_PLATFORM_BRANCH"
 fi
 
 cd "$work/conformance"

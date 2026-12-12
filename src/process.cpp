@@ -1,6 +1,7 @@
 // openkal.process: a program started by pdfork and fexecve, awaited by wait6,
 // units as process groups, and the requests to end taken over by sigaction.
 #include "common.h"
+#include "general.h"
 
 namespace {
 
@@ -137,9 +138,9 @@ void arm_stop() {
 
 extern "C" {
 
-kal_uintptr kal_process_props(void) {
+kal_uintptr okf_process_props(void) {
     return KAL_PROCESS_PROP_TERMINATE | KAL_PROCESS_PROP_STREAM_PASSING | KAL_PROCESS_PROP_EXIT_STATUS
-         | KAL_PROCESS_PROP_CHANNEL | KAL_PROCESS_PROP_JOB | KAL_PROCESS_PROP_NULL_STREAMS
+         | KAL_PROCESS_PROP_PIPE | KAL_PROCESS_PROP_JOB | KAL_PROCESS_PROP_NULL_STREAMS
          | KAL_PROCESS_PROP_OPEN_ID | KAL_PROCESS_PROP_STOP_REQUESTED;
 }
 
@@ -149,7 +150,10 @@ int kal_process_spawn(const kal_spawn* how, const char* path, kal_uintptr path_l
                       const kal_spawn_streams* streams, kal_process* out) {
     if (!how || !path || !out || path_len == 0 || path_len >= okf::kPath) return kal_err_invalid;
     if (how->grant_count) return kal_err_not_supported;
-    const kal_uintptr unsupported = KAL_SPAWN_BOUND_LIFETIME | KAL_SPAWN_ONE_STRING | KAL_SPAWN_CONFINE;
+    // A unit in a terminal's foreground and a start without a controlling terminal (clauses 7.20,
+    // 7.21) are not given here, and the properties say so: asked for, they are refused.
+    const kal_uintptr unsupported = KAL_SPAWN_BOUND_LIFETIME | KAL_SPAWN_ONE_STRING | KAL_SPAWN_CONFINE
+                                  | KAL_SPAWN_FOREGROUND | KAL_SPAWN_NO_TERMINAL;
     if (how->flags & unsupported) return kal_err_not_supported;
     // One preference at most, and the null device and a placed stream are not
     // both at one position.
@@ -283,7 +287,7 @@ int kal_process_spawn(const kal_spawn* how, const char* path, kal_uintptr path_l
     return kal_ok;
 }
 
-int kal_process_channel(kal_stream* mine, kal_stream* theirs) {
+int kal_process_pipe(kal_stream* mine, kal_stream* theirs) {
     if (!mine || !theirs) return kal_err_invalid;
     int p[2];
     const word r = okf::pipe2(p, O_CLOEXEC);
@@ -291,7 +295,7 @@ int kal_process_channel(kal_stream* mine, kal_stream* theirs) {
     *mine = kal_stream{ okf::pack(p[0]) }; *theirs = kal_stream{ okf::pack(p[1]) };
     return kal_ok;
 }
-void kal_process_channel_close(kal_stream s) { const int fd = okf::unpack(s.h); if (fd >= 0) okf::close(fd); }
+void okf_pipe_close(kal_stream s) { const int fd = okf::unpack(s.h); if (fd >= 0) okf::close(fd); }
 
 int kal_process_wait(kal_process p, int* status, int* terminated) {
     if (p.h == 0 || (p.h & kSelf)) return kal_err_invalid;
@@ -307,7 +311,7 @@ int kal_process_terminate(kal_process p) {
     const word r = okf::kill(pid_of(p), SIGTERM);
     return okf::failed(r) ? okf::fail(r) : kal_ok;
 }
-void kal_process_close(kal_process p) {
+void okf_process_close(kal_process p) {
     if (p.h != 0 && !(p.h & (kOpened | kSelf))) { ended_forget(pid_of(p)); started_release(pid_of(p)); }
 }
 int kal_process_self(kal_process* out) {
@@ -365,7 +369,7 @@ int kal_process_job_terminate(kal_job j) {
     const word r = okf::kill(-static_cast<int>(j.h), SIGKILL);
     return okf::failed(r) ? okf::fail(r) : kal_ok;
 }
-void kal_process_job_close(kal_job) {}
+void okf_job_close(kal_job) {}
 // Declared units, usage and limits are not claimed (KAL_PROCESS_PROP_JOB_OBSERVE,
 // _JOB_USAGE, _JOB_LIMIT_*), and the operations report so (clause 6.2).
 int kal_process_job_create(kal_job*, char*, kal_uintptr, kal_uintptr*) { return kal_err_not_supported; }

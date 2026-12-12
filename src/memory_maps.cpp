@@ -5,6 +5,7 @@
 // an address is FreeBSD's MAP_FIXED | MAP_EXCL, which refuses what is already
 // mapped there.
 #include "common.h"
+#include "general.h"
 
 namespace {
 using okf::word;
@@ -66,7 +67,7 @@ int kal_exec_map_part(void* r, kal_uintptr off, kal_uintptr size, kal_file f, ka
     return kal_ok;
 }
 void kal_exec_free(void* p, kal_uintptr size) { if (p) okf::munmap(p, size); }
-kal_uintptr kal_exec_props(void) {
+kal_uintptr okf_exec_props(void) {
     return KAL_EXEC_PROP_AVAILABLE | KAL_EXEC_PROP_FILE | KAL_EXEC_PROP_REPUBLISH | KAL_EXEC_PROP_PLACE;
 }
 
@@ -134,6 +135,6 @@ int kal_region_discard(void* addr, kal_uintptr len) {
     return kal_ok;
 }
 void kal_region_release(void* addr, kal_uintptr size) { if (addr) okf::munmap(addr, size); }
-kal_uintptr kal_region_props(void) { return KAL_REGION_PROP_OVERCOMMIT; }
+kal_uintptr okf_region_props(void) { return KAL_REGION_PROP_OVERCOMMIT; }
 
 }  // extern "C"
