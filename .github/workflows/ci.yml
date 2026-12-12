@@ -19,7 +19,7 @@ env:
   # as the compiler of that build.
   MCPP_VERSION: 2026.12.13.1
   MCPP_SOURCE_REF: ${{ github.event.inputs.mcpp_ref || '' }}
-  XLINGS_VERSION: v2026.10.26.1
+  XLINGS_VERSION: v2026.12.5.3
   XLINGS_NON_INTERACTIVE: '1'
 
 jobs:
