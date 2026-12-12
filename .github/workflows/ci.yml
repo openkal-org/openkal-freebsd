@@ -114,7 +114,7 @@ jobs:
                 git -C ".$repo" checkout --quiet "origin/$branch"; echo "$repo is at $branch"
               fi
             done
-            bash tools/run-conformance-standalone.sh .spec .openkal-musl '${{ matrix.arch }}' "$features" .openkal-llvm-runtime
+            OPENKAL_PLATFORM_BRANCH="$branch" bash tools/run-conformance-standalone.sh .spec .openkal-musl '${{ matrix.arch }}' "$features" .openkal-llvm-runtime
           else
             bash .spec/tools/run-conformance.sh openkal-freebsd . "$features" \
               --target '${{ matrix.arch }}-freebsd' --platform "path:$GITHUB_WORKSPACE/ci/freebsd-platform"
