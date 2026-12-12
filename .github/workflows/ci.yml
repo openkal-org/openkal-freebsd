@@ -109,7 +109,7 @@ jobs:
             # runtimes) at their branch of the same name, else their default
             # branch.
             for repo in openkal-musl openkal-llvm-runtime; do
-              git clone --quiet "https://github.com/mcpplibs/$repo.git" ".$repo"
+              git clone --quiet "https://github.com/openkal-org/$repo.git" ".$repo"
               if git -C ".$repo" rev-parse --verify --quiet "origin/$branch" > /dev/null; then
                 git -C ".$repo" checkout --quiet "origin/$branch"; echo "$repo is at $branch"
               fi
