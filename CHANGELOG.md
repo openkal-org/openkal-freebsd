@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0
+
+- openkal 0.27: `kal_close`, `kal_stream_of` and `kal_props` (`src/general.cpp`) dispatch on a
+  handle's kind and an interface's position; a pipe is `kal_process_pipe`, its ends released as
+  owned streams. What the implementation provided behaves as before under the new names.
+- A file with no name (`KAL_OPEN_ANONYMOUS`, clause 7.23): the kernel's anonymous shared memory
+  object (`SHM_ANON`).
+- The terminal's foreground and a start without a controlling terminal, which this
+  implementation does not claim, are refused with `kal_err_not_supported`.
+- The repository is github.com/openkal-org/openkal-freebsd; the standalone arrangement takes the
+  specification, the C library and the C++ run-time from openkal-org.
+
 ## 0.2.0
 
 - A start the kernel refuses for the size of its arguments and environment (`E2BIG`) is
