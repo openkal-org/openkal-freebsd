@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- openkal 0.27.1: `openkal.event` over a kqueue (`src/event.cpp`) --- pipes, files, terminals and a
+  program's end; the submitted operation is performed inside the caller's own wait.
+
 ## 0.3.0
 
 - openkal 0.27: `kal_close`, `kal_stream_of` and `kal_props` (`src/general.cpp`) dispatch on a
