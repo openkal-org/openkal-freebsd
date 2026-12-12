@@ -45,7 +45,7 @@ printf '\n[target.%s-freebsd-musl]\ntoolchain = "llvm@23.1.3"\n' "$arch" >> "$c"
 if [ -n "$runtime" ]; then
     rt="$work/runtime"
     cp -R "$runtime" "$rt"; rm -rf "$rt/target" "$rt/.git"
-    sed -i -E "s|^openkal-musl = \\{ version = \"[^\"]*\"|openkal-musl = { path = \"$work/musl\"|" "$rt/mcpp.toml"
+    sed -i -E "s#^openkal-musl = \\{ (version = \"[^\"]*\"|git = \"[^\"]*\", branch = \"[^\"]*\")#openkal-musl = { path = \"$work/musl\"#" "$rt/mcpp.toml"
     grep -q "openkal-musl = { path = \"$work/musl\"" "$rt/mcpp.toml" || { echo "openkal-llvm-runtime does not name this openkal-musl" >&2; exit 1; }
     printf '\n[target.'"'"'cfg(os = "freebsd")'"'"'.dependencies]\nopenkal-llvm-runtime = { path = "%s" }\n' "$rt" >> "$c"
 else
