@@ -150,7 +150,10 @@ int kal_process_spawn(const kal_spawn* how, const char* path, kal_uintptr path_l
                       const kal_spawn_streams* streams, kal_process* out) {
     if (!how || !path || !out || path_len == 0 || path_len >= okf::kPath) return kal_err_invalid;
     if (how->grant_count) return kal_err_not_supported;
-    const kal_uintptr unsupported = KAL_SPAWN_BOUND_LIFETIME | KAL_SPAWN_ONE_STRING | KAL_SPAWN_CONFINE;
+    // A unit in a terminal's foreground and a start without a controlling terminal (clauses 7.20,
+    // 7.21) are not given here, and the properties say so: asked for, they are refused.
+    const kal_uintptr unsupported = KAL_SPAWN_BOUND_LIFETIME | KAL_SPAWN_ONE_STRING | KAL_SPAWN_CONFINE
+                                  | KAL_SPAWN_FOREGROUND | KAL_SPAWN_NO_TERMINAL;
     if (how->flags & unsupported) return kal_err_not_supported;
     // One preference at most, and the null device and a placed stream are not
     // both at one position.

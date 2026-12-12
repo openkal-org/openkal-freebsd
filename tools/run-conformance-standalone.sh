@@ -30,7 +30,8 @@ rm -rf "$work/conformance/target" "$work/musl/target"
 m="$work/musl/mcpp.toml"
 sed -i -E "s|^openkal = .*$|openkal = { path = \"$spec\" }|" "$m"
 if grep -qE '^openkal-freebsd = ' "$m"; then
-    sed -i -E "s|^openkal-freebsd = \\{ version = \"[^\"]*\"(.*)$|openkal-freebsd = { path = \"$here\"\\1|" "$m"
+    # Named by a version, or by its branch while the line it needs is unreleased.
+    sed -i -E "s#^openkal-freebsd = \\{ (version = \"[^\"]*\"|git = \"[^\"]*\", branch = \"[^\"]*\")(.*)\$#openkal-freebsd = { path = \"$here\"\\2#" "$m"
 else
     printf '\n[target.'"'"'cfg(os = "freebsd")'"'"'.dependencies]\nopenkal-freebsd = { path = "%s", features = ["standalone"] }\n\n[target.'"'"'cfg(os = "freebsd")'"'"'.build]\nldflags = ["-nostdlib", "-static", "-Wl,--no-dynamic-linker", "-Wl,--gc-sections", "-Lport/lib"]\n' "$here" >> "$m"
 fi

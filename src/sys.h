@@ -171,6 +171,7 @@ constexpr long SYS_futimens = 546;
 constexpr long SYS_fchmodat = 490;
 constexpr long SYS_fcntl = 92;
 constexpr long SYS_ftruncate = 480;
+constexpr long SYS_shm_open2 = 571;   // FreeBSD 13: shm_open2(path, flags, mode, shmflags, name)
 constexpr long SYS_lseek = 478;
 constexpr long SYS_pread = 475;
 constexpr long SYS_pwrite = 476;
@@ -334,6 +335,8 @@ inline word futimens(int fd, const ktimespec* t)           { return sys(SYS_futi
 inline word fchmodat(int dir, const char* p, int mode, int flags) { return sys(SYS_fchmodat, dir, w(p), mode, flags); }
 inline word fcntl(int fd, int cmd, word arg = 0)           { return sys(SYS_fcntl, fd, cmd, arg); }
 inline word ftruncate(int fd, long long n)                 { return sys(SYS_ftruncate, fd, w(n)); }
+// SHM_ANON, the path that asks for an object with no name: `(char*)1', as <sys/mman.h> states it.
+inline word shm_open_anonymous(int flags, int mode)       { return sys(SYS_shm_open2, 1, flags, mode, 0, 0); }
 inline word lseek(int fd, long long off, int whence)       { return sys(SYS_lseek, fd, w(off), whence); }
 inline word pread(int fd, void* b, unsigned long n, long long off) { return sys(SYS_pread, fd, w(b), w(n), w(off)); }
 inline word pwrite(int fd, const void* b, unsigned long n, long long off) { return sys(SYS_pwrite, fd, w(b), w(n), w(off)); }
