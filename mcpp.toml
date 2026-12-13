@@ -38,7 +38,7 @@ provides-interfaces = [
 
 [dependencies]
 # openkal 0.27, the converged surface (clause 8: every patch release of the minor version).
-openkal = { git = "https://github.com/openkal-org/openkal.git", branch = "eco/converge" }   # "^0.27.1" once released
+openkal = "^0.27.1"
 
 [build]
 sources = ["src/*.cpp"]
