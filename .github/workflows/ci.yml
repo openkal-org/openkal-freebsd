@@ -102,7 +102,7 @@ jobs:
         run: |
           set -euo pipefail
           mcpp --version
-          features=full,exec,random,terminal,timeout,map,region
+          features=full,exec,random,terminal,timeout,map,region,event
           if [ '${{ matrix.arrangement }}' = standalone ]; then
             branch='${{ github.head_ref || github.ref_name }}'
             # openkal-musl and openkal-llvm-runtime (the suite's C and C++

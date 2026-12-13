@@ -1,7 +1,7 @@
 [package]
 namespace   = "mcpplibs"
 name        = "openkal-freebsd"
-version     = "0.3.0"
+version     = "0.3.1"
 description = "An implementation of openkal for FreeBSD, written on the kernel's own system-call interface."
 license     = "Apache-2.0"
 authors     = ["mcpplibs"]
@@ -33,11 +33,12 @@ provides-interfaces = [
     "openkal.timeout",
     "openkal.map",
     "openkal.region",
+    "openkal.event",
 ]
 
 [dependencies]
 # openkal 0.27, the converged surface (clause 8: every patch release of the minor version).
-openkal = "^0.27.0"
+openkal = { git = "https://github.com/openkal-org/openkal.git", branch = "eco/converge" }   # "^0.27.1" once released
 
 [build]
 sources = ["src/*.cpp"]

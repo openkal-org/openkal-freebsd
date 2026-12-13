@@ -5,9 +5,18 @@ written on the kernel's own system-call interface.
 
 ```toml
 [target.'cfg(os = "freebsd")'.dependencies]
-openkal-freebsd = "0.3.0"
+openkal-freebsd = "0.3.1"
 ```
 
+
+## What 0.3.1 adds (openkal 0.27.1)
+
+**`openkal.event`** (`src/event.cpp`): many sources in one wait, over a kqueue, as openkal-macos
+does it: the submitted operation is performed inside the caller's own `kal_event_wait` once its
+filter reports, a regular file's at submission, and a program's end is its process filter
+(`NOTE_EXIT`). Pipes, files, terminals and a program's end are stated; this implementation has no
+connection, so neither shape is. Releasing a source (`kal_close`) completes what is submitted upon it
+with `kal_err_closed`.
 
 ## What 0.3.0 changes (openkal 0.27)
 
