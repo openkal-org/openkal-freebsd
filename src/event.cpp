@@ -10,8 +10,9 @@
 // queue's own user filter.
 //
 // WHAT IS PERFORMED NEVER BLOCKS. A read after readiness returns what is there. A write moves at
-// most the room the filter reported (its `data'), so it completes with how much it moved, as
-// clause 7.24 states. A regular file's filter reports only what lies before its end, so a read at
+// most the room the filter reported (its `data') at each report and keeps its place, so it
+// completes once with the whole buffer or with the condition that stopped it, as kal_stream_write
+// does (clauses 7.4, 7.24). A regular file's filter reports only what lies before its end, so a read at
 // the end would never be reported: a regular file's operation is performed at submission, which a
 // disk transfer is in every environment.
 //
@@ -50,6 +51,10 @@ struct kevent_t {
 };
 static_assert(sizeof(kevent_t) == 64, "struct kevent");
 
+// FreeBSD writes a pipe of PIPE_MINDIRECT bytes or more directly into its reader (sys_pipe.c): a
+// write performed here stays below it.
+constexpr kal_uintptr kDirectBelow = 4096;
+
 enum class op_kind : unsigned { read, write, recv, accept, exit };
 
 struct op {
@@ -60,6 +65,7 @@ struct op {
     kal_uintptr   word = 0;       // the handle as the caller gave it
     void*         buf = nullptr;
     kal_uintptr   len = 0;
+    kal_uintptr   moved = 0;      // a write's progress: what earlier reports moved
     kal_message*  msg = nullptr;
 };
 
@@ -150,12 +156,26 @@ void perform(queue* q, op& o, kal_uintptr room) {
             break;
         }
         case op_kind::write: {
-            const kal_uintptr n = o.len < room ? o.len : room;
-            okf::word r;
-            do r = okf::sys(okf::SYS_write, o.ident, reinterpret_cast<okf::word>(o.buf), static_cast<okf::word>(n));
-            while (r == -okf::EINTR);
-            if (r == -okf::EAGAIN) return;   // reported and full again: waits on
-            result = okf::failed(r) ? okf::nfail(r) : static_cast<kal_intptr>(r);
+            // The room reported now, in writes below PIPE_MINDIRECT (a blocking write of that much
+            // to a pipe is a direct write, which waits for the reader to take it -- and the reader
+            // may be this thread, in this queue); the rest at the next report (clause 7.4: the whole
+            // buffer, or the condition that prevented it). A file, unbounded, is written whole.
+            okf::word r = 0;
+            kal_uintptr left = room;
+            while (o.moved < o.len && left > 0) {
+                const kal_uintptr want = o.len - o.moved;
+                kal_uintptr n = want < left ? want : left;
+                if (n > kDirectBelow) n = kDirectBelow;
+                do r = okf::sys(okf::SYS_write, o.ident, reinterpret_cast<okf::word>(static_cast<const char*>(o.buf) + o.moved),
+                                static_cast<okf::word>(n));
+                while (r == -okf::EINTR);
+                if (okf::failed(r)) break;
+                o.moved += static_cast<kal_uintptr>(r);
+                if (left != ~kal_uintptr{0}) left -= static_cast<kal_uintptr>(r) < left ? static_cast<kal_uintptr>(r) : left;
+            }
+            if (r == -okf::EAGAIN) return;            // full again: waits on with its place kept
+            if (!okf::failed(r) && o.moved < o.len) return;   // the rest at the next report
+            result = okf::failed(r) ? okf::nfail(r) : static_cast<kal_intptr>(o.len);
             break;
         }
         case op_kind::recv:
