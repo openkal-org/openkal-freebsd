@@ -10,8 +10,9 @@
 // queue's own user filter.
 //
 // WHAT IS PERFORMED NEVER BLOCKS. A read after readiness returns what is there. A write moves at
-// most the room the filter reported (its `data'), so it completes with how much it moved, as
-// clause 7.24 states. A regular file's filter reports only what lies before its end, so a read at
+// most the room the filter reported (its `data') at each report and keeps its place, so it
+// completes once with the whole buffer or with the condition that stopped it, as kal_stream_write
+// does (clauses 7.4, 7.24). A regular file's filter reports only what lies before its end, so a read at
 // the end would never be reported: a regular file's operation is performed at submission, which a
 // disk transfer is in every environment.
 //
@@ -60,6 +61,7 @@ struct op {
     kal_uintptr   word = 0;       // the handle as the caller gave it
     void*         buf = nullptr;
     kal_uintptr   len = 0;
+    kal_uintptr   moved = 0;      // a write's progress: what earlier reports moved
     kal_message*  msg = nullptr;
 };
 
@@ -150,12 +152,24 @@ void perform(queue* q, op& o, kal_uintptr room) {
             break;
         }
         case op_kind::write: {
-            const kal_uintptr n = o.len < room ? o.len : room;
-            okf::word r;
-            do r = okf::sys(okf::SYS_write, o.ident, reinterpret_cast<okf::word>(o.buf), static_cast<okf::word>(n));
-            while (r == -okf::EINTR);
-            if (r == -okf::EAGAIN) return;   // reported and full again: waits on
-            result = okf::failed(r) ? okf::nfail(r) : static_cast<kal_intptr>(r);
+            // The room reported now; the rest at the next report (clause 7.4: the whole buffer, or
+            // the condition that prevented it). A file, unbounded, is written whole.
+            okf::word r = 0;
+            while (o.moved < o.len) {
+                const kal_uintptr want = o.len - o.moved;
+                const kal_uintptr n = want < room ? want : room;
+                do r = okf::sys(okf::SYS_write, o.ident, reinterpret_cast<okf::word>(static_cast<const char*>(o.buf) + o.moved),
+                                static_cast<okf::word>(n));
+                while (r == -okf::EINTR);
+                if (okf::failed(r)) break;
+                o.moved += static_cast<kal_uintptr>(r);
+                if (room != ~decltype(room){0}) {
+                    if (o.moved < o.len) return;   // the rest at the next report
+                    break;
+                }
+            }
+            if (r == -okf::EAGAIN) return;   // full again: waits on with its place kept
+            result = okf::failed(r) ? okf::nfail(r) : static_cast<kal_intptr>(o.len);
             break;
         }
         case op_kind::recv:
