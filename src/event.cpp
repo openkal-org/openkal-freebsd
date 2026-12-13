@@ -51,6 +51,10 @@ struct kevent_t {
 };
 static_assert(sizeof(kevent_t) == 64, "struct kevent");
 
+// FreeBSD writes a pipe of PIPE_MINDIRECT bytes or more directly into its reader (sys_pipe.c): a
+// write performed here stays below it.
+constexpr kal_uintptr kDirectBelow = 4096;
+
 enum class op_kind : unsigned { read, write, recv, accept, exit };
 
 struct op {
@@ -152,23 +156,25 @@ void perform(queue* q, op& o, kal_uintptr room) {
             break;
         }
         case op_kind::write: {
-            // The room reported now; the rest at the next report (clause 7.4: the whole buffer, or
-            // the condition that prevented it). A file, unbounded, is written whole.
+            // The room reported now, in writes below PIPE_MINDIRECT (a blocking write of that much
+            // to a pipe is a direct write, which waits for the reader to take it -- and the reader
+            // may be this thread, in this queue); the rest at the next report (clause 7.4: the whole
+            // buffer, or the condition that prevented it). A file, unbounded, is written whole.
             okf::word r = 0;
-            while (o.moved < o.len) {
+            kal_uintptr left = room;
+            while (o.moved < o.len && left > 0) {
                 const kal_uintptr want = o.len - o.moved;
-                const kal_uintptr n = want < room ? want : room;
+                kal_uintptr n = want < left ? want : left;
+                if (n > kDirectBelow) n = kDirectBelow;
                 do r = okf::sys(okf::SYS_write, o.ident, reinterpret_cast<okf::word>(static_cast<const char*>(o.buf) + o.moved),
                                 static_cast<okf::word>(n));
                 while (r == -okf::EINTR);
                 if (okf::failed(r)) break;
                 o.moved += static_cast<kal_uintptr>(r);
-                if (room != ~decltype(room){0}) {
-                    if (o.moved < o.len) return;   // the rest at the next report
-                    break;
-                }
+                if (left != ~kal_uintptr{0}) left -= static_cast<kal_uintptr>(r) < left ? static_cast<kal_uintptr>(r) : left;
             }
-            if (r == -okf::EAGAIN) return;   // full again: waits on with its place kept
+            if (r == -okf::EAGAIN) return;            // full again: waits on with its place kept
+            if (!okf::failed(r) && o.moved < o.len) return;   // the rest at the next report
             result = okf::failed(r) ? okf::nfail(r) : static_cast<kal_intptr>(o.len);
             break;
         }
